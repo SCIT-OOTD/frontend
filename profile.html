@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Profile - OOTD</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+    <!-- Common CSS -->
+    <link rel="stylesheet" href="common.css" th:href="@{/css/common.css}">
+    <link rel="stylesheet" href="profile.css" th:href="@{/css/profile.css}">
+
+</head>
+<body class="bg-white text-gray-900 min-h-screen flex flex-col">
+
+    <!-- ==================== 헤더 (공통) ==================== -->
+     <header th:replace="~{fragments/header :: headerFragment}"></header>
+
+    <!-- ==================== 컨텐츠 영역 ==================== -->
+    <div class="pt-[140px] max-w-4xl mx-auto w-full px-6 py-12 relative flex min-h-[800px] pb-20">
+        
+        <!-- [LEFT] 사이드바 메뉴 (Wishlist 페이지와 동일 형식) -->
+        <div class="absolute right-full top-0 bottom-64 hidden xl:block">
+            <aside class="sticky top-32 mr-6 w-[140px] select-none text-left">
+                <a th:href="@{/user/mypage}" href="mypage.html"  class="cursor-pointer block text-2xl font-black mb-6 hover:opacity-70 transition-opacity">MY PAGE</a>
+                
+                <nav class="space-y-6">
+                    <div>
+                        <h3 class="text-xs font-bold text-gray-900 mb-2 uppercase tracking-wide">Shopping Info</h3>
+                        <ul class="space-y-2 text-xs text-gray-500 font-medium">
+                            <li><a th:href="@{/user/orders}" href="orderlist.html" class="nav-link hover:text-gray-900 transition-colors">구매 내역</a></li>
+                            <li><a th:href="@{/user/wishlist}" href="wishlist.html" class="nav-link hover:text-gray-900 transition-colors">관심 상품</a></li>
+                        </ul>
+                    </div>
+                    <div>
+                        <h3 class="text-xs font-bold text-gray-900 mb-2 uppercase tracking-wide">My Info</h3>
+                        <ul class="space-y-2 text-xs text-gray-500 font-medium">
+                            <li><a th:href="@{/user/check-password}" class="nav-link hover:text-gray-900 transition-colors">로그인 정보</a></li>
+                            <!-- [Active] 프로필 관리 -->
+                            <li><a th:href="@{/user/profile}" href="profile.html" class="nav-link active text-black font-black hover:text-gray-900 transition-colors">프로필 관리</a></li>
+                            <li><a th:href="@{/user/address}" class="nav-link hover:text-gray-900 transition-colors">주소록</a></li>
+                            <li><a th:href="@{/user/custom-info}" class="nav-link hover:text-gray-900 transition-colors">나의 맞춤정보</a></li>
+                        </ul>
+                    </div>
+                </nav>
+            </aside>
+        </div>
+
+        <!-- [RIGHT] 메인 컨텐츠 -->
+        <main class="w-full flex-1 min-w-0">
+            
+            <div class="mb-10">
+                <h2 class="text-2xl font-bold">프로필 관리</h2>
+            </div>
+
+            <!-- 1. 프로필 이미지 섹션 (박스 디자인 적용) -->
+            <!-- [수정] rounded-[20px] 적용 (CSS의 border-radius: 20px와 동일) -->
+            <div class="bg-white border border-gray-200 rounded-[20px] p-8 flex items-center gap-8 shadow-sm mb-16 w-full">
+                <!-- 이미지 원형 (크기 확대: w-40) -->
+                <div class="w-40 h-40 rounded-full bg-gray-50 flex items-center justify-center overflow-hidden shrink-0 border border-gray-100">
+                    <!-- 이미지가 없으면 기본 아이콘, 있으면 img 태그 -->
+                    <th:block th:if="${user.profileImage == null}">
+                        <i data-lucide="user" class="w-16 h-16 text-gray-300 fill-gray-300"></i>
+                    </th:block>
+                    <th:block th:unless="${user.profileImage == null}">
+                        <img th:src="${user.profileImage}" class="w-full h-full object-cover">
+                    </th:block>
+                </div>
+
+                <!-- 닉네임 및 버튼 -->
+                <div class="flex-1">
+                    <div class="flex items-center gap-2 mb-1">
+                        <!-- 백엔드 데이터 바인딩 -->
+                        <h3 class="text-2xl font-bold text-gray-900" th:text="${user.userId}"></h3>
+                        <!-- VIP 뱃지 -->
+                        <span class="px-2 py-0.5 bg-black text-white text-[10px] font-bold rounded-sm tracking-wider">MEMBER</span>
+                    </div>
+                    
+                    <!-- 이메일 정보 -->
+                    <p class="text-sm text-gray-500 mb-6 font-medium" th:if="${user.email}" th:text="${user.email}"></p>
+                    <p class="text-sm text-gray-400 mb-6 font-medium" th:unless="${user.email}">이메일 정보 없음</p>
+                    
+                    <div class="flex gap-2">
+                        <button class="btn-outline-gray px-4 py-2 text-xs rounded bg-white font-medium text-gray-500 hover:text-black hover:border-black transition-colors">이미지 변경</button>
+                        <button class="btn-outline-gray px-4 py-2 text-xs rounded bg-white font-medium text-gray-500 hover:text-black hover:border-black transition-colors">삭제</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. 프로필 정보 섹션 -->
+            <div class="mb-12">
+                <h4 class="text-sm font-bold mb-6 text-gray-900">프로필 정보</h4>
+                
+                <ul class="border-t border-gray-100">
+                    <!-- Row 1: 프로필 이름 -->
+                    <li class="flex justify-between items-center py-6 border-b border-gray-100">
+                        <div>
+                            <span class="block text-xs text-gray-400 mb-1.5 font-medium">프로필 이름</span>
+                            <span class="text-sm font-medium text-gray-900" th:text="${user.userId}"></span>
+                        </div>
+                        <button class="btn-outline-gray px-4 py-2 text-xs rounded bg-white font-medium text-gray-500 whitespace-nowrap">변경</button>
+                    </li>
+                </ul>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- 공통 푸터 -->
+     <footer th:replace="~{fragments/footer :: footerFragment}"></footer>
+    
+    <!-- Scripts -->
+    <script src="common.js" th:src="@{/js/common.js}"></script>
+    <script src="profile.js" th:src="@{/js/profile.js}"></script>
+    
+</body>
+</html>

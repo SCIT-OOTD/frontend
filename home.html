@@ -22,7 +22,7 @@
 
     <!-- ==================== 헤더 (Fragment 적용) ==================== -->
     <!-- templates/fragments/header.html 파일의 headerFragment 조각을 여기로 가져옵니다 -->
-    <div th:replace="~{fragments/header :: headerFragment}"></div>
+    <header th:replace="~{fragments/header :: headerFragment}"></header>
 
 
     <main class="pt-[104px] flex-grow overflow-x-hidden">
@@ -153,7 +153,7 @@
 
     <!-- ==================== 푸터 (Fragment 적용) ==================== -->
     <!-- templates/fragments/footer.html 파일의 footerFragment 조각을 여기로 가져옵니다 -->
-    <div th:replace="~{fragments/footer :: footerFragment}"></div>
+    <footer th:replace="~{fragments/footer :: footerFragment}"></footer>
 
     <!-- Scripts -->
     <script src="common.js" th:src="@{/js/common.js}"></script>

@@ -7,7 +7,7 @@
  * - 약관 상세 팝업 제어
  */
 
-// 약관 데이터 (더미 -> 실제 내용 채움)
+// 약관 데이터 (실제 운영 시 백엔드나 별도 파일 관리 권장)
 const termsData = {
     terms: `제1조 (목적)
 본 약관은 OOTD(이하 "회사")가 제공하는 인터넷 관련 서비스(이하 "서비스")를 이용함에 있어 사이버 몰과 이용자의 권리, 의무 및 책임사항을 규정함을 목적으로 합니다.
@@ -72,6 +72,7 @@ function closeTermsModal() {
     }, 300);
 }
 
+// 모달 외부 클릭 시 닫기
 document.addEventListener('click', (e) => {
     const modal = document.getElementById('terms-modal');
     if (modal && e.target === modal) {
@@ -79,7 +80,13 @@ document.addEventListener('click', (e) => {
     }
 });
 
+// DOM 로드 후 초기화
 document.addEventListener("DOMContentLoaded", () => {
+    // Lucide Icons 초기화
+    if (typeof lucide !== 'undefined') {
+        lucide.createIcons();
+    }
+
     initBirthDate();
 
     // 1. 아이디 유효성 검사 (실시간 경고)
@@ -128,13 +135,26 @@ document.addEventListener("DOMContentLoaded", () => {
         passwordCheck.addEventListener('input', checkPasswordMatch);
     }
 
-    // 3. 주소 찾기
+    // 3. 주소 찾기 (Daum Postcode)
     const btnPostCode = document.getElementById('btnPostCode');
     if (btnPostCode) {
         btnPostCode.addEventListener('click', () => {
             new daum.Postcode({
                 oncomplete: function(data) {
-                    var roadAddr = data.roadAddress; 
+                    var roadAddr = data.roadAddress;
+                    var extraAddr = '';
+
+                    // 법정동명, 건물명 등 참고항목 로직
+                    if(data.bname !== '' && /[동|로|가]$/g.test(data.bname)){
+                        extraAddr += data.bname;
+                    }
+                    if(data.buildingName !== '' && data.apartment === 'Y'){
+                        extraAddr += (extraAddr !== '' ? ', ' + data.buildingName : data.buildingName);
+                    }
+                    if(extraAddr !== ''){
+                        roadAddr += ' (' + extraAddr + ')';
+                    }
+
                     document.getElementById('zipcode').value = data.zonecode;
                     document.getElementById("address").value = roadAddr;
                     document.getElementById("addressDetail").focus();
@@ -154,9 +174,9 @@ document.addEventListener("DOMContentLoaded", () => {
             if(!idVal) { alert("아이디를 입력해주세요."); return; }
             if (!regex.test(idVal)) { alert("아이디 형식을 확인해주세요."); return; }
 
-            // TODO: fetch('/user/checkId', ...)
+            // TODO: 실제 백엔드 연결 시 fetch('/user/checkId', ...) 사용
             
-            // 임시 로직
+            // [임시 로직] 'admin'만 중복 처리
             if (idVal === "admin") {
                 idCheckMsg.innerText = "이미 사용 중인 아이디입니다.";
                 idCheckMsg.style.color = "#ef4444";
@@ -200,6 +220,11 @@ document.addEventListener("DOMContentLoaded", () => {
         const idRegex = /^[a-z0-9]{5,10}$/;
         if (!idRegex.test(idVal)) isAllFilled = false;
 
+        // 비밀번호 일치 체크
+        const pwVal = document.getElementById('password').value;
+        const pwCheckVal = document.getElementById('passwordCheck').value;
+        if (pwVal !== pwCheckVal) isAllFilled = false;
+
         // 필수 약관 체크
         const requiredChecks = document.querySelectorAll('.sub-check[required]');
         const isAllChecked = Array.from(requiredChecks).every(c => c.checked);
@@ -224,6 +249,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 });
 
+// 생년월일 초기화 함수
 function initBirthDate() {
     const yearSelect = document.getElementById('birthYear');
     const monthSelect = document.getElementById('birthMonth');
