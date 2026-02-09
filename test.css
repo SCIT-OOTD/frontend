@@ -1,0 +1,28 @@
+/* OOTD Pro Workstation Theme (Clean & Compact) */
+
+/* 1. 의류 아이템 스타일 */
+.clothing-item {
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.clothing-item:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.05);
+}
+
+/* 2. 맥북 독 스타일 배너 */
+.dock-item {
+    transition: all 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+    transform-origin: bottom center;
+}
+
+/* 슬롯 호버 시 */
+.dock-item:hover {
+    margin: 0 4px; /* 호버 시 아이템 간격 벌어짐 효과 */
+}
+
+/* 3. 업로드 영역 */
+.upload-area:hover {
+    background-color: #f8fafc;
+    border-color: #312e81; /* Indigo-900 */
+}
