@@ -19,9 +19,6 @@
     
     <!-- Page Specific CSS -->
     <link rel="stylesheet" href="findId.css" th:href="@{/css/findId.css}">
-    
-    <!-- PortOne (Iamport) SDK -->
-    <script src="https://cdn.iamport.kr/v1/iamport.js"></script>
 </head>
 <body class="bg-white text-gray-900 min-h-screen flex flex-col">
 
@@ -29,76 +26,93 @@
     <header th:replace="~{fragments/header :: headerFragment}"></header>
 
     <!-- ==================== Main Content ==================== -->
-    <!-- 상단 여백 120px로 타이트하게 조정 -->
+    <!-- 상단 여백 120px로 유지 -->
     <main class="pt-[120px] flex-grow flex flex-col items-center px-6 pb-10">
         
+        <!-- 가로 길이 360px 유지 -->
         <div class="w-full max-w-[360px]">
             
             <!-- Title -->
             <div class="text-center mb-8">
                 <h2 class="text-2xl font-black tracking-tight mb-1 uppercase">Find ID</h2>
-                <p class="text-[11px] text-gray-400 font-medium">가입 시 등록한 본인인증 정보로 찾습니다.</p>
+                <p class="text-[11px] text-gray-400 font-medium">가입 시 등록한 정보로 아이디를 찾습니다.</p>
             </div>
 
-            <!-- [STEP 1] Verification Request -->
-            <div id="step-1" class="block animate-fade-in">
-                <div class="bg-gray-50 border border-gray-100 rounded-xl p-6 text-center mb-4">
-                    <div class="w-10 h-10 bg-white rounded-full flex items-center justify-center mx-auto mb-3 shadow-sm">
-                        <i data-lucide="smartphone" class="w-5 h-5 text-gray-900"></i>
-                    </div>
-                    <h3 class="text-sm font-bold text-gray-900 mb-1">휴대폰 본인인증</h3>
-                    <p class="text-[10px] text-gray-500 leading-relaxed break-keep">
-                        본인 명의의 휴대폰으로 인증번호를 전송하여<br>신원을 확인합니다.
+            <!-- [CASE 1] 아이디 찾기 성공 (Result) -->
+            <div th:if="${result}" class="text-center animate-fade-in mb-6">
+                <div class="w-14 h-14 bg-green-50 rounded-full flex items-center justify-center mx-auto mb-4 text-green-600">
+                    <i data-lucide="check" class="w-7 h-7 stroke-[3]"></i>
+                </div>
+                <p class="text-sm text-gray-500 mb-2">회원님의 아이디는</p>
+                
+                <div class="py-5 border-y border-gray-100 bg-gray-50/50 mb-6">
+                    <strong class="text-xl font-black text-gray-900 tracking-wide" th:text="${result}">user_id</strong>
+                </div>
+
+                <a th:href="@{/user/login}" 
+                   class="w-full py-3.5 rounded-lg font-bold text-sm btn-black flex items-center justify-center">
+                    로그인하러 가기
+                </a>
+            </div>
+
+            <!-- [CASE 2] 소셜 로그인 회원 안내 (Social User) -->
+            <div th:if="${socialUser}" class="text-center animate-fade-in mb-6">
+                 <div class="w-14 h-14 bg-yellow-50 rounded-full flex items-center justify-center mx-auto mb-4 text-yellow-600">
+                    <i data-lucide="alert-circle" class="w-7 h-7 stroke-[3]"></i>
+                </div>
+                <div class="bg-gray-50 rounded-xl p-5 mb-4 border border-gray-100 text-left">
+                    <h3 class="text-sm font-bold text-gray-900 mb-2">소셜 로그인 회원입니다</h3>
+                    <p class="text-xs text-gray-500 leading-relaxed mb-3 break-keep">
+                        해당 계정은 소셜 로그인으로 가입되어 아이디 찾기 기능을 제공하지 않습니다.
+                    </p>
+                    <p class="text-xs font-bold text-gray-700">사용하신 소셜 계정으로 로그인해주세요.</p>
+                </div>
+                
+                <!-- 네이버 로그인 버튼 -->
+                <a href="/oauth2/authorization/naver" class="flex items-center justify-center w-full">
+                     <img th:src="@{/image/NAVER_login_Light_wide.png}" alt="네이버 로그인" class="w-full rounded-lg shadow-sm hover:shadow-md transition-shadow cursor-pointer">
+                </a>
+            </div>
+
+            <!-- [CASE 3] 정보 입력 폼 (기본 상태 및 실패 시 표시) -->
+            <!-- 결과가 없고, 소셜 유저가 아닐 때 표시 -->
+            <div th:if="${result == null and socialUser == null}" class="animate-fade-in">
+                
+                <!-- 에러 메시지 (실패 시 표시) -->
+                <div th:if="${error}" class="mb-5 p-3 bg-red-50 border border-red-100 rounded-lg flex items-start gap-3">
+                    <i data-lucide="alert-triangle" class="w-5 h-5 text-red-500 shrink-0 mt-0.5"></i>
+                    <p class="text-xs text-red-600 font-medium leading-relaxed pt-0.5" th:text="${error}">
+                        입력하신 정보와 일치하는 회원이 없습니다.
                     </p>
                 </div>
 
-                <button id="cert-btn" onclick="startIdentityVerification()" 
-                        class="w-full py-3.5 rounded-lg font-bold text-sm btn-black flex items-center justify-center gap-2 shadow-lg shadow-gray-200 mb-3">
-                    <i data-lucide="shield-check" class="w-4 h-4"></i>
-                    인증하기
-                </button>
-                
-                <div class="text-center">
-                    <span class="text-[10px] text-gray-400">인증 관련 문제 발생 시 고객센터로 문의해주세요.</span>
-                </div>
-            </div>
-
-            <!-- [STEP 2] Result (Initially Hidden) -->
-            <div id="step-2" class="hidden animate-fade-in">
-                <div class="text-center mb-6">
-                    <div class="w-14 h-14 bg-green-50 rounded-full flex items-center justify-center mx-auto mb-4 text-green-600">
-                        <i data-lucide="check" class="w-7 h-7 stroke-[3]"></i>
+                <!-- 이름/이메일 입력 폼 -->
+                <form th:action="@{/user/findId}" method="post" class="space-y-4">
+                    <div class="space-y-1">
+                        <label for="userName" class="text-[10px] font-bold text-gray-400 uppercase tracking-wider ml-1">Name</label>
+                        <input type="text" id="userName" name="userName" placeholder="이름을 입력하세요" required
+                               class="w-full px-4 py-3.5 bg-gray-50 border border-gray-200 rounded-lg text-sm font-medium focus:outline-none focus:border-black focus:bg-white transition-colors placeholder:text-gray-400">
                     </div>
-                    <p class="text-sm text-gray-500 mb-2">회원님의 정보와 일치하는 아이디입니다.</p>
-                    
-                    <!-- ID Display Area -->
-                    <div class="py-4 border-y border-gray-100">
-                        <span class="text-xl font-black text-gray-900 tracking-wide block" id="found-id-text">
-                            <!-- JS will inject ID here -->
-                        </span>
-                        <p class="text-[10px] text-gray-400 mt-1" id="found-date-text">
-                            <!-- JS will inject Date here -->
-                        </p>
-                    </div>
-                </div>
 
-                <div class="space-y-2">
-                    <a th:href="@{/user/login}" href="#" 
-                       class="w-full py-3.5 rounded-lg font-bold text-sm btn-black flex items-center justify-center">
-                        로그인하러 가기
-                    </a>
-                    <a th:href="@{/user/password/find}" href="#" 
-                       class="w-full py-3.5 rounded-lg font-bold text-sm btn-outline flex items-center justify-center">
-                        비밀번호 찾기
-                    </a>
-                </div>
+                    <div class="space-y-1">
+                        <label for="email" class="text-[10px] font-bold text-gray-400 uppercase tracking-wider ml-1">Email</label>
+                        <input type="email" id="email" name="email" placeholder="이메일을 입력하세요" required
+                               class="w-full px-4 py-3.5 bg-gray-50 border border-gray-200 rounded-lg text-sm font-medium focus:outline-none focus:border-black focus:bg-white transition-colors placeholder:text-gray-400">
+                    </div>
+
+                    <button type="submit" class="w-full py-3.5 rounded-lg font-bold text-sm btn-black flex items-center justify-center gap-2 shadow-lg shadow-gray-200 mt-2">
+                        아이디 찾기
+                    </button>
+                </form>
             </div>
 
             <!-- Bottom Links -->
-            <div class="mt-6 pt-6 border-t border-gray-50 flex justify-center items-center gap-4 text-xs font-medium text-gray-400">
-                <a th:href="@{/user/login}" href="#" class="hover:text-black transition-colors">로그인</a>
+            <div class="mt-8 pt-6 border-t border-gray-50 flex justify-center items-center gap-4 text-xs font-medium text-gray-400">
+                <a th:href="@{/user/login}" class="hover:text-black transition-colors">로그인</a>
                 <div class="w-px h-3 bg-gray-200"></div>
-                <a th:href="@{/user/signUp}" href="#" class="hover:text-black transition-colors">회원가입</a>
+                <a th:href="@{/user/password/find}" class="hover:text-black transition-colors">비밀번호 찾기</a>
+                <div class="w-px h-3 bg-gray-200"></div>
+                <a th:href="@{/user/signUp}" class="hover:text-black transition-colors">회원가입</a>
             </div>
 
         </div>
@@ -110,7 +124,14 @@
     
     <!-- Scripts -->
     <script src="common.js" th:src="@{/js/common.js}"></script>
-    <script src="findId.js" th:src="@{/js/findId.js}"></script>
+    <script>
+        // 아이콘 로드 (기존 findId.js의 로직 대체)
+        document.addEventListener("DOMContentLoaded", () => {
+            if (window.lucide) {
+                lucide.createIcons();
+            }
+        });
+    </script>
 
 </body>
 </html>
