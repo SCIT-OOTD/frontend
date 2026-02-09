@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>아이디 찾기 - OOTD</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;900&display=swap" rel="stylesheet">
+
+    <!-- Common CSS -->
+    <link rel="stylesheet" href="common.css" th:href="@{/css/common.css}">
+    
+    <!-- Page Specific CSS -->
+    <link rel="stylesheet" href="findId.css" th:href="@{/css/findId.css}">
+    
+    <!-- PortOne (Iamport) SDK -->
+    <script src="https://cdn.iamport.kr/v1/iamport.js"></script>
+</head>
+<body class="bg-white text-gray-900 min-h-screen flex flex-col">
+
+    <!-- ==================== Header ==================== -->
+    <header th:replace="~{fragments/header :: headerFragment}"></header>
+
+    <!-- ==================== Main Content ==================== -->
+    <!-- 상단 여백 120px로 타이트하게 조정 -->
+    <main class="pt-[120px] flex-grow flex flex-col items-center px-6 pb-10">
+        
+        <div class="w-full max-w-[360px]">
+            
+            <!-- Title -->
+            <div class="text-center mb-8">
+                <h2 class="text-2xl font-black tracking-tight mb-1 uppercase">Find ID</h2>
+                <p class="text-[11px] text-gray-400 font-medium">가입 시 등록한 본인인증 정보로 찾습니다.</p>
+            </div>
+
+            <!-- [STEP 1] Verification Request -->
+            <div id="step-1" class="block animate-fade-in">
+                <div class="bg-gray-50 border border-gray-100 rounded-xl p-6 text-center mb-4">
+                    <div class="w-10 h-10 bg-white rounded-full flex items-center justify-center mx-auto mb-3 shadow-sm">
+                        <i data-lucide="smartphone" class="w-5 h-5 text-gray-900"></i>
+                    </div>
+                    <h3 class="text-sm font-bold text-gray-900 mb-1">휴대폰 본인인증</h3>
+                    <p class="text-[10px] text-gray-500 leading-relaxed break-keep">
+                        본인 명의의 휴대폰으로 인증번호를 전송하여<br>신원을 확인합니다.
+                    </p>
+                </div>
+
+                <button id="cert-btn" onclick="startIdentityVerification()" 
+                        class="w-full py-3.5 rounded-lg font-bold text-sm btn-black flex items-center justify-center gap-2 shadow-lg shadow-gray-200 mb-3">
+                    <i data-lucide="shield-check" class="w-4 h-4"></i>
+                    인증하기
+                </button>
+                
+                <div class="text-center">
+                    <span class="text-[10px] text-gray-400">인증 관련 문제 발생 시 고객센터로 문의해주세요.</span>
+                </div>
+            </div>
+
+            <!-- [STEP 2] Result (Initially Hidden) -->
+            <div id="step-2" class="hidden animate-fade-in">
+                <div class="text-center mb-6">
+                    <div class="w-14 h-14 bg-green-50 rounded-full flex items-center justify-center mx-auto mb-4 text-green-600">
+                        <i data-lucide="check" class="w-7 h-7 stroke-[3]"></i>
+                    </div>
+                    <p class="text-sm text-gray-500 mb-2">회원님의 정보와 일치하는 아이디입니다.</p>
+                    
+                    <!-- ID Display Area -->
+                    <div class="py-4 border-y border-gray-100">
+                        <span class="text-xl font-black text-gray-900 tracking-wide block" id="found-id-text">
+                            <!-- JS will inject ID here -->
+                        </span>
+                        <p class="text-[10px] text-gray-400 mt-1" id="found-date-text">
+                            <!-- JS will inject Date here -->
+                        </p>
+                    </div>
+                </div>
+
+                <div class="space-y-2">
+                    <a th:href="@{/user/login}" href="#" 
+                       class="w-full py-3.5 rounded-lg font-bold text-sm btn-black flex items-center justify-center">
+                        로그인하러 가기
+                    </a>
+                    <a th:href="@{/user/password/find}" href="#" 
+                       class="w-full py-3.5 rounded-lg font-bold text-sm btn-outline flex items-center justify-center">
+                        비밀번호 찾기
+                    </a>
+                </div>
+            </div>
+
+            <!-- Bottom Links -->
+            <div class="mt-6 pt-6 border-t border-gray-50 flex justify-center items-center gap-4 text-xs font-medium text-gray-400">
+                <a th:href="@{/user/login}" href="#" class="hover:text-black transition-colors">로그인</a>
+                <div class="w-px h-3 bg-gray-200"></div>
+                <a th:href="@{/user/signUp}" href="#" class="hover:text-black transition-colors">회원가입</a>
+            </div>
+
+        </div>
+
+    </main>
+
+    <!-- ==================== Footer ==================== -->
+    <footer th:replace="~{fragments/footer :: footerFragment}"></footer>
+    
+    <!-- Scripts -->
+    <script src="common.js" th:src="@{/js/common.js}"></script>
+    <script src="findId.js" th:src="@{/js/findId.js}"></script>
+
+</body>
+</html>
