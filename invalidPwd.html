@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>유효하지 않은 요청 - OOTD</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;900&display=swap" rel="stylesheet">
+
+    <!-- Common CSS -->
+    <link rel="stylesheet" href="common.css" th:href="@{/css/common.css}">
+    <link rel="stylesheet" href="findId.css" th:href="@{/css/findId.css}">
+</head>
+<body class="bg-white text-gray-900 min-h-screen flex flex-col">
+
+    <header th:replace="~{fragments/header :: headerFragment}"></header>
+
+    <main class="pt-[120px] flex-grow flex flex-col items-center px-6 pb-10">
+        <div class="w-full max-w-[360px] text-center animate-fade-in">
+            
+            <!-- Warning Icon -->
+            <div class="w-16 h-16 bg-red-50 rounded-2xl flex items-center justify-center mx-auto mb-6 text-red-500">
+                <i data-lucide="alert-circle" class="w-8 h-8"></i>
+            </div>
+
+            <!-- Message -->
+            <h2 class="text-xl font-black text-gray-900 mb-3 break-keep">비밀번호 재설정을<br>진행할 수 없습니다</h2>
+            
+            <div class="bg-gray-50 rounded-xl p-5 mb-8 border border-gray-100 text-left">
+                <p class="text-xs text-gray-500 leading-relaxed break-keep">
+                    비밀번호 재설정 링크가 <strong>만료되었거나 이미 사용된 링크</strong>입니다. 보안을 위해 재설정 링크는 일회성으로만 사용 가능합니다.
+                </p>
+                <p class="text-xs text-gray-500 mt-2">
+                    다시 비밀번호 재설정을 요청해주세요.
+                </p>
+            </div>
+
+            <!-- Action Button -->
+            <a th:href="@{/user/password/find}" 
+               class="w-full py-3.5 rounded-lg font-bold text-sm btn-black flex items-center justify-center gap-2 shadow-lg shadow-gray-200">
+                <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                비밀번호 찾기 다시 하기
+            </a>
+
+            <!-- Home Link -->
+            <div class="mt-6">
+                <a th:href="@{/}" class="text-xs text-gray-400 font-medium hover:text-black transition-colors underline decoration-gray-300 underline-offset-4">
+                    메인으로 돌아가기
+                </a>
+            </div>
+        </div>
+    </main>
+
+    <footer th:replace="~{fragments/footer :: footerFragment}"></footer>
+    
+    <script src="common.js" th:src="@{/js/common.js}"></script>
+    
+</body>
+</html>

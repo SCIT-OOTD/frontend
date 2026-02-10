@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>비밀번호 재설정 - OOTD</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;900&display=swap" rel="stylesheet">
+
+    <!-- Common CSS -->
+    <link rel="stylesheet" href="common.css" th:href="@{/css/common.css}">
+    <link rel="stylesheet" href="findId.css" th:href="@{/css/findId.css}">
+    
+    <!-- Scripts provided -->
+    <script th:src="@{/js/jquery-3.7.1.js}"></script>
+    <script th:src="@{/js/resetPwd.js}"></script>
+</head>
+<body class="bg-white text-gray-900 min-h-screen flex flex-col">
+
+    <header th:replace="~{fragments/header :: headerFragment}"></header>
+
+    <main class="pt-[120px] flex-grow flex flex-col items-center px-6 pb-10">
+        
+        <div class="w-full max-w-[360px]">
+            
+            <!-- Title -->
+            <div class="text-center mb-8">
+                <h2 class="text-2xl font-black tracking-tight mb-1 uppercase">Reset Password</h2>
+                <p class="text-[11px] text-gray-400 font-medium">새로운 비밀번호를 입력해주세요.</p>
+            </div>
+
+            <div class="animate-fade-in">
+                <form th:action="@{/user/password/reset}" method="post" onsubmit="return validatePassword();" class="space-y-5">
+                    
+                    <!-- 메일 링크에 포함된 토큰 (Hidden) -->
+                    <input type="hidden" name="token" th:value="${token}">
+
+                    <!-- New Password -->
+                    <div class="space-y-1">
+                        <label for="password" class="text-[10px] font-bold text-gray-400 uppercase tracking-wider ml-1">New Password</label>
+                        <div class="relative">
+                            <input type="password" name="password" id="password" placeholder="영문, 숫자 포함 5~10자" required
+                                   class="w-full px-4 py-3.5 bg-gray-50 border border-gray-200 rounded-lg text-sm font-medium focus:outline-none focus:border-black focus:bg-white transition-colors placeholder:text-gray-400 pl-11">
+                            <i data-lucide="lock" class="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400"></i>
+                        </div>
+                    </div>
+
+                    <!-- Confirm Password -->
+                    <div class="space-y-1">
+                        <label for="passwordCheck" class="text-[10px] font-bold text-gray-400 uppercase tracking-wider ml-1">Confirm Password</label>
+                        <div class="relative">
+                            <input type="password" name="passwordCheck" id="passwordCheck" placeholder="비밀번호 확인" required
+                                   class="w-full px-4 py-3.5 bg-gray-50 border border-gray-200 rounded-lg text-sm font-medium focus:outline-none focus:border-black focus:bg-white transition-colors placeholder:text-gray-400 pl-11">
+                            <i data-lucide="lock-keyhole" class="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400"></i>
+                        </div>
+                    </div>
+
+                    <!-- Client-side Error Message (JS) -->
+                    <div id="pwdError" class="text-xs text-red-500 font-medium pl-1 min-h-[16px]"></div>
+
+                    <!-- Server-side Error Message (Thymeleaf) -->
+                    <div th:if="${error}" class="p-3 bg-red-50 border border-red-100 rounded-lg flex items-start gap-2">
+                        <i data-lucide="alert-triangle" class="w-4 h-4 text-red-500 shrink-0 mt-0.5"></i>
+                        <p class="text-xs text-red-600 font-medium leading-relaxed" th:text="${error}"></p>
+                    </div>
+
+                    <button type="submit" class="w-full py-3.5 rounded-lg font-bold text-sm btn-black flex items-center justify-center gap-2 shadow-lg shadow-gray-200 mt-2">
+                        <i data-lucide="check-circle" class="w-4 h-4"></i>
+                        비밀번호 변경
+                    </button>
+                </form>
+            </div>
+
+            <!-- Guide Text -->
+            <div class="mt-8 text-center">
+                 <p class="text-[10px] text-gray-400 leading-relaxed">
+                    안전한 계정 사용을 위해 비밀번호는 주기적으로 변경해주세요.<br>
+                    다른 사이트와 동일한 비밀번호 사용은 권장하지 않습니다.
+                 </p>
+            </div>
+
+        </div>
+
+    </main>
+
+    <footer th:replace="~{fragments/footer :: footerFragment}"></footer>
+    
+    <script src="common.js" th:src="@{/js/common.js}"></script>
+
+
+</body>
+</html>
