@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title th:text="${product.title}">상품 상세</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="/css/common.css" th:href="@{/css/common.css}">
+
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+        .info-sticky {
+            position: sticky;
+            top: 120px;
+            height: fit-content;
+        }
+    </style>
+</head>
+<body class="bg-white text-gray-900">
+
+<header th:replace="~{fragments/header :: headerFragment}"></header>
+
+<main class="pt-[140px] max-w-[1600px] mx-auto px-10 pb-20">
+
+    <div class="text-xs text-gray-500 mb-6 flex gap-2">
+        <span th:text="${product.gender}">남성</span> &gt;
+        <span th:text="${product.category}">상의</span> &gt;
+        <span th:text="${product.sub_category}" class="font-bold text-black">서브카테고리</span>
+    </div>
+
+    <div class="flex flex-col lg:flex-row gap-12 relative">
+        <div class="w-full lg:w-[65%]">
+            <div class="w-full bg-gray-50 mb-10 overflow-hidden rounded-sm">
+                <img id="main-image" th:src="${product.image}" class="w-full object-cover" alt="Main Image">
+            </div>
+
+            <div class="border-b border-gray-200 flex gap-10 text-sm font-bold text-gray-400 mb-10 sticky top-[104px] bg-white z-10 py-4">
+                <button class="text-black border-b-2 border-black pb-4 -mb-4.5">상품정보</button>
+                <button class="hover:text-black transition-colors">사이즈</button>
+                <button class="hover:text-black transition-colors">후기 (<span th:text="${product.review_count}">0</span>)</button>
+                <button class="hover:text-black transition-colors">문의</button>
+            </div>
+
+            <div class="flex flex-col gap-0">
+                <div th:each="img : ${product.detail_images}">
+                    <img th:src="${img}" class="w-full object-cover block" alt="Detail Image">
+                </div>
+            </div>
+        </div>
+
+        <aside class="w-full lg:w-[35%]">
+            <div class="info-sticky border border-gray-200 p-8 rounded-xl shadow-sm bg-white">
+                <div class="mb-8 border-b border-gray-100 pb-6">
+                    <a href="#" id="product-brand" class="text-sm font-bold text-blue-600 underline mb-3 block" th:text="${product.brand}">BRAND</a>
+                    <h1 id="product-title" class="text-2xl font-black leading-tight mb-3" th:text="${product.title}">TITLE</h1>
+
+                    <div class="flex items-center gap-4 text-sm text-gray-400">
+                        <span class="flex items-center gap-1.5">
+                            <i class="fas fa-star text-yellow-400"></i>
+                            <span th:text="${product.rating}" class="text-black font-bold">0.0</span>
+                        </span>
+                        <div class="w-px h-3 bg-gray-200"></div>
+                        <span class="flex items-center gap-1.5">
+                            <i class="fas fa-heart text-gray-300"></i>
+                            <span th:text="${product.like_count}">0</span>
+                        </span>
+                    </div>
+                </div>
+
+                <div class="mb-10">
+                    <div class="flex items-center gap-2 mb-1" th:if="${product.discount_rate > 0}">
+                        <span class="text-gray-400 line-through text-base"
+                              th:text="${#numbers.formatInteger(product.original_price, 0, 'COMMA') + '원'}">0원</span>
+                    </div>
+                    <div class="flex items-end gap-3">
+                        <span id="product-price" class="text-3xl font-black"
+                              th:data-raw-price="${product.final_price}"
+                              th:text="${#numbers.formatInteger(product.final_price, 0, 'COMMA') + '원'}">0원</span>
+                        <span class="text-red-500 font-bold text-xl mb-1"
+                              th:if="${product.discount_rate > 0}"
+                              th:text="${product.discount_rate + '%'}">0%</span>
+                    </div>
+                </div>
+
+                <div class="mb-8 space-y-4">
+                    <div class="flex items-center justify-between border border-gray-300 rounded-lg p-3 bg-gray-50">
+                        <span class="text-sm font-bold text-gray-600">수량</span>
+                        <div class="flex items-center gap-4">
+                            <input type="number" id="quantity-input" value="1" min="1"
+                                   class="w-16 bg-transparent text-right font-bold outline-none text-lg">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex gap-3 h-16">
+                    <button class="w-16 h-full border border-gray-300 rounded-lg flex items-center justify-center text-gray-400 hover:text-red-500 hover:border-red-200 transition-all bg-white">
+                        <i class="fas fa-heart text-2xl"></i>
+                    </button>
+                    <button class="flex-[1.5] h-full bg-black text-white font-black text-lg rounded-lg hover:bg-gray-800 transition-all">바로구매</button>
+                    <button onclick="addToCart()" class="flex-1 h-full border-2 border-black text-black font-black text-lg rounded-lg hover:bg-gray-50 transition-all bg-white">
+                        장바구니
+                    </button>
+                </div>
+            </div>
+        </aside>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/footer :: footerFragment}"></footer>
+
+<script src="/js/common.js" th:src="@{/js/common.js}"></script>
+<script th:inline="javascript">
+    const isAuthenticated = [[${#authorization.expression('isAuthenticated()')}]];
+
+    function addToCart() {
+        if (!isAuthenticated) {
+            alert('로그인이 필요합니다.');
+            document.cookie = "prevPage=" + encodeURIComponent(location.href) + "; path=/; max-age=3600";
+            location.href = '/user/login';
+            return;
+        }
+
+        const product = {
+            id: 'prod_' + new Date().getTime(),
+            brand: document.getElementById('product-brand').innerText,
+            title: document.getElementById('product-title').innerText,
+            price: parseInt(document.getElementById('product-price').dataset.rawPrice),
+            image: document.getElementById('main-image').src,
+            option: 'FREE',
+            quantity: parseInt(document.getElementById('quantity-input').value)
+        };
+
+        let cart = JSON.parse(localStorage.getItem('ootd_cart')) || [];
+        cart.push(product);
+        localStorage.setItem('ootd_cart', JSON.stringify(cart));
+
+        if (confirm('장바구니에 담겼습니다. 확인하시겠습니까?')) {
+            location.href = '/cart';
+        }
+    }
+</script>
+
+</body>
+</html>
