@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OOTD VISION - Editorial Studio</title>
+    
+    <meta name="_csrf" th:content="${_csrf.token}"/>
+    <meta name="_csrf_header" th:content="${_csrf.headerName}"/>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@100;400;700;900&family=Noto+Sans+KR:wght@300;400;700;900&display=swap" rel="stylesheet">
+
+    <!-- 공용 CSS/JS 로드: 헤더의 양탄자 애니메이션 및 스크롤 로직 담당 -->
+    <link rel="stylesheet" href="common.css" th:href="@{/css/common.css}">
+    <link rel="stylesheet" href="test.css" th:href="@{/css/test.css}">
+    
+    <script src="common.js" th:src="@{/js/common.js}"></script>
+    
+    <style>
+        body { font-family: 'Noto Sans KR', sans-serif; background-color: #f8f8f8; color: #111; }
+        .font-eng { font-family: 'Archivo', sans-serif; }
+        .bg-dots { background-image: radial-gradient(#ddd 1px, transparent 1px); background-size: 20px 20px; }
+        .custom-scroll::-webkit-scrollbar { width: 4px; height: 6px; }
+        .custom-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        .custom-scroll::-webkit-scrollbar-track { background: transparent; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .magazine-card { background: #fff; box-shadow: 0 20px 50px -12px rgba(0, 0, 0, 0.1); border: 1px solid #eee; }
+        @keyframes scanDown { 0% { top: 0%; opacity: 0; } 10% { opacity: 1; } 90% { opacity: 1; } 100% { top: 100%; opacity: 0; } }
+        .scan-line { position: absolute; top: 0; left: 0; width: 100%; height: 2px; background: #000; box-shadow: 0 0 10px rgba(0,0,0,0.3); animation: scanDown 2s cubic-bezier(0.4, 0, 0.2, 1) infinite; display: none; z-index: 20; }
+        .scanner-active .scan-line { display: block; }
+        .wardrobe-item { transition: all 0.2s ease-out; }
+        .wardrobe-item:hover { transform: translateY(-2px); }
+        .wardrobe-item.slide-item.selected .img-box { box-shadow: 0 0 0 1px #e5e7eb; }
+        .wardrobe-item.slide-item.selected .check-badge { opacity: 1; transform: scale(1); }
+        .wardrobe-item.list-item.selected { background-color: #f8f9fa; }
+        .tab-btn { transition: all 0.2s ease; border-bottom: 2px solid transparent; color: #999; }
+        .tab-btn.active { color: #000; border-bottom: 2px solid #000; }
+        .btn-black { background: #000; color: #fff; font-family: 'Archivo', sans-serif; text-transform: uppercase; letter-spacing: 0.5px; transition: all 0.2s; }
+        .btn-black:hover { background: #333; transform: translateY(-1px); }
+        .btn-black:disabled { background: #ccc; cursor: not-allowed; transform: none; }
+        .sticker-badge { background: #000; color: #fff; font-family: 'Archivo', sans-serif; font-weight: 900; text-transform: uppercase; transform: rotate(-2deg); box-shadow: 2px 2px 0px rgba(0,0,0,0.1); }
+        .text-gradient { background: linear-gradient(to right, #2563eb, #9333ea); -webkit-background-clip: text; background-clip: text; color: transparent; }
+        .dock-slot { width: 40px; height: 40px; border-radius: 50%; background: #333; border: 1px solid #444; display: flex; align-items: center; justify-content: center; overflow: hidden; transition: all 0.2s; cursor: pointer; }
+        .dock-slot:hover { border-color: #fff; }
+        .dock-slot img { width: 100%; height: 100%; object-fit: cover; }
+        .dock-slot.filled { border-color: #fff; background: #000; }
+        @keyframes slideUpFade { 0% { opacity: 0; transform: translate(-50%, 20px); } 100% { opacity: 1; transform: translate(-50%, 0); } }
+        .toast-msg { animation: slideUpFade 0.3s ease-out forwards; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col overflow-x-hidden bg-dots selection:bg-black selection:text-white">
+
+    <!-- [REVERTED] header.html 원본 구조와 아이디 완벽 복구 -->
+    <header th:fragment="headerFragment" id="main-header" class="fixed top-0 left-0 right-0 z-50 transition-all duration-300 bg-[#1a1b1f] text-white shadow-md">
+        <div class="w-full border-b border-white/5 relative z-50 bg-[#1a1b1f]">
+            <div class="max-w-[1600px] mx-auto px-8 h-12 flex justify-between items-center">
+                <div class="flex items-center gap-12">
+                    <a th:href="@{/}" href="home.html" class="text-xl font-black italic tracking-tighter hover:text-gray-300 transition-colors">OOTD.</a>
+                    <nav class="hidden md:flex gap-6 text-[10px] font-bold uppercase tracking-widest text-gray-300">
+                        <a th:href="@{/products/men}" href="#" class="hover:text-white transition-colors">Men</a>
+                        <a th:href="@{/products/women}" href="#" class="hover:text-white transition-colors">Women</a>
+                        <a th:href="@{/products/shoes}" href="#" class="hover:text-white transition-colors">Shoes</a>
+                        <a th:href="@{/ranking}" href="#" class="text-red-500 hover:text-red-400 transition-colors">Ranking</a>
+                    </nav>
+                </div>
+
+                <div class="flex items-center gap-3">
+                    <button id="sticky-search-btn" onclick="openSearch()" class="text-gray-400 hover:text-white transition-colors cursor-pointer">
+                        <i data-lucide="search" width="18" height="18"></i>
+                    </button>
+
+                    <div class="flex items-center gap-4 text-gray-400">
+                        <a th:href="@{/user/wishlist}" href="wishlist.html" class="hover:text-white transition-colors relative group"><i data-lucide="heart" width="18" height="18"></i></a>
+                        <a th:href="@{/user/mypage}" href="mypage_dashboard.html" class="hover:text-white transition-colors relative group"><i data-lucide="user" width="18" height="18"></i></a>
+                        <a th:href="@{/cart}" href="cart.html" class="hover:text-white transition-colors relative"><i data-lucide="shopping-bag" width="18" height="18"></i><span id="cart-count" class="absolute -top-1 -right-1 w-3 h-3 bg-red-600 text-white text-[8px] flex items-center justify-center rounded-full font-bold">0</span></a>
+                    </div>
+                    <div class="w-px h-2.5 bg-gray-700"></div>
+                    <a th:href="@{/ai/fitting}" href="#" class="flex items-center gap-1 text-indigo-400 hover:text-indigo-300 font-bold text-[10px] transition-colors whitespace-nowrap"><i data-lucide="sparkles" width="12" height="12"></i> AI Lab</a>
+                    
+                    <div sec:authorize="isAnonymous()">
+                        <a th:href="@{/user/login}" href="#" class="text-[10px] font-bold border border-gray-600 px-3 py-1 rounded-full hover:bg-white hover:text-black hover:border-white transition-all flex items-center gap-1 whitespace-nowrap text-white">로그인/회원가입</a>
+                    </div>
+
+                    <div id="auth-logout" sec:authorize="isAuthenticated()">
+                        <form th:action="@{/logout}" method="post" class="inline">
+                            <button type="submit" class="text-[10px] font-bold border border-gray-600 px-3 py-1 rounded-full hover:bg-white hover:text-black hover:border-white transition-all flex items-center gap-1 whitespace-nowrap text-white">로그아웃</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="header-search-row" class="w-full py-2 bg-[#1a1b1f] relative z-40 h-14">
+            <div class="max-w-4xl mx-auto px-6">
+                <div class="relative group search-container">
+                    <!-- common.css의 .search-box 애니메이션 적용 -->
+                    <div class="search-box border border-gray-700/50">
+                        <div class="search-form-area">
+                            <form th:action="@{/search}" method="get" class="w-full flex items-center h-full">
+                                <i data-lucide="search" class="text-gray-400 w-4 h-4 mr-3 shrink-0"></i>
+                                <input type="text" id="main-search-input" name="keyword" placeholder="찾고 싶은 스타일, 브랜드, 상품을 검색해보세요." autocomplete="off"
+                                       class="w-full bg-transparent border-none text-xs text-white h-full focus:outline-none focus:ring-0 placeholder-gray-500">
+                            </form>
+                        </div>
+                        
+                        <div class="search-content-area">
+                            <div class="space-y-6">
+                                <div id="recent-search-section">
+                                    <div class="flex justify-between items-center mb-2">
+                                        <span class="text-[10px] font-bold text-gray-500 block uppercase tracking-wider">Recent Searches</span>
+                                        <button class="text-[9px] text-gray-600 hover:text-white transition-colors">Clear All</button>
+                                    </div>
+                                    <div id="recent-search-list" class="flex flex-wrap gap-2 text-[11px] text-gray-300"></div>
+                                </div>
+                                <div class="border-t border-gray-700/50 pt-4">
+                                    <span class="text-[10px] font-bold text-gray-500 mb-2 block uppercase tracking-wider">Trending Now</span>
+                                    <ul id="trending-search-list" class="space-y-2 text-xs text-white font-medium"></ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- [BODY CONTENT] -->
+    <div class="pt-[120px] flex-grow flex flex-col items-center w-full relative pb-32">
+        <div class="w-full max-w-[1280px] px-6 mb-8 flex flex-col md:flex-row justify-between items-end gap-6 animate-fade-in">
+            <div>
+                <span class="inline-block px-3 py-1 bg-black text-white text-[10px] font-eng font-bold tracking-widest mb-2">AI POWERED STUDIO</span>
+                <h1 class="text-4xl md:text-5xl font-black font-eng leading-none tracking-tighter text-black">
+                    VIRTUAL <span class="text-gradient">FITTING</span>
+                </h1>
+                <p class="text-sm text-gray-500 font-medium mt-3 max-w-md leading-relaxed">
+                    AI가 분석한 당신의 체형에 찜해둔 아이템을 입혀보세요.<br>
+                    단순 합성이 아닌, 무드가 담긴 영상을 생성합니다.
+                </p>
+            </div>
+            <div class="flex flex-col items-end gap-1">
+                <div class="flex items-center gap-2">
+                    <div class="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
+                    <span class="text-xs font-eng font-bold">SYSTEM READY</span>
+                </div>
+                <span class="text-[10px] text-gray-400 font-mono">Ver 4.2.0 (Stable)</span>
+            </div>
+        </div>
+
+        <div class="relative z-10 flex flex-col lg:flex-row gap-8 items-stretch w-full max-w-[1280px] px-6 h-auto lg:h-[700px]">
+            <!-- [LEFT] CANVAS -->
+            <div class="flex-1 lg:max-w-[45%] magazine-card rounded-sm relative overflow-hidden flex flex-col group">
+                <div class="absolute top-0 left-0 w-full p-5 z-30 flex justify-between items-start pointer-events-none">
+                    <div class="sticker-badge text-[10px] px-2 py-1 rotate-0 bg-red-600 shadow-none">REC ●</div>
+                    <div class="text-[10px] font-eng font-bold text-black/50 bg-white/80 px-2 py-1 backdrop-blur-sm">ISO 800 / RAW</div>
+                </div>
+                <div id="uploadArea" class="absolute inset-0 flex flex-col items-center justify-center z-10 cursor-pointer bg-white hover:bg-gray-50 transition-colors">
+                    <div class="relative w-24 h-24 border-2 border-dashed border-gray-300 rounded-full flex items-center justify-center mb-6 group-hover:border-black transition-colors">
+                        <i data-lucide="camera" class="w-8 h-8 text-gray-400 group-hover:text-black transition-colors"></i>
+                    </div>
+                    <h2 class="text-xl font-black font-eng text-black mb-1 tracking-tight">UPLOAD PHOTO</h2>
+                    <p class="text-xs text-gray-400 font-medium">Full Body Shot Required</p>
+                    <input type="file" id="userImage" accept="image/*" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-50">
+                </div>
+                <div id="imageContainer" class="absolute inset-0 hidden bg-gray-100">
+                    <img id="previewImage" class="w-full h-full object-cover transition-transform duration-[2000ms]" alt="Model">
+                    <div id="scanner" class="scan-line"></div>
+                    <div id="analysis-overlay" class="absolute bottom-6 left-6 right-6 z-30 hidden">
+                        <div class="bg-white/90 backdrop-blur-md p-4 border border-gray-200 shadow-lg">
+                            <div class="flex justify-between items-center mb-2 border-b border-black/10 pb-2">
+                                <span class="text-[10px] font-eng font-bold text-gray-500">PROCESS</span>
+                                <span class="text-[10px] font-mono font-bold typing-effect">INITIALIZING...</span>
+                            </div>
+                            <div class="w-full h-1.5 bg-gray-200 overflow-hidden">
+                                <div id="scan-progress" class="h-full bg-black w-0 transition-all duration-300"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="absolute top-5 right-5 flex gap-2 z-40">
+                        <button type="button" onclick="resetImage()" class="w-10 h-10 bg-white text-black border border-gray-200 shadow-sm flex items-center justify-center transition-all hover:bg-black hover:text-white" title="Reset">
+                            <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                    <button id="play-result-btn" class="hidden absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-20 h-20 bg-black text-white rounded-full flex items-center justify-center shadow-2xl hover:scale-110 transition-transform z-40">
+                        <i data-lucide="play" class="w-8 h-8 fill-current ml-1"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- [RIGHT] WARDROBE -->
+            <div class="flex-1 flex flex-col gap-6 h-full min-w-0">
+                <div class="flex-grow magazine-card p-0 flex flex-col overflow-hidden relative rounded-sm min-h-0 w-full">
+                    <div class="flex border-b border-gray-100 shrink-0">
+                        <button onclick="switchSource('all')" id="tab-all" class="tab-btn active flex-1 py-4 text-xs font-bold font-eng tracking-wider uppercase">전체</button>
+                        <button onclick="switchSource('cart')" id="tab-cart" class="tab-btn flex-1 py-4 text-xs font-bold font-eng tracking-wider uppercase">장바구니</button>
+                        <button onclick="switchSource('wishlist')" id="tab-wishlist" class="tab-btn flex-1 py-4 text-xs font-bold font-eng tracking-wider uppercase">찜</button>
+                    </div>
+
+                    <div class="px-6 py-4 flex flex-col gap-4 border-b border-gray-100 bg-white z-10 shrink-0">
+                        <div class="flex items-center gap-2">
+                            <div class="relative flex-grow">
+                                <i data-lucide="search" class="absolute left-0 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400"></i>
+                                <input type="text" id="wardrobe-search" placeholder="Search item..." class="w-full bg-transparent border-b border-gray-200 pl-6 pr-4 py-2 text-xs font-bold placeholder:font-normal focus:outline-none focus:border-black transition-colors" onkeyup="filterByKeyword()">
+                            </div>
+                            <div class="flex border border-gray-200 rounded p-0.5">
+                                <button onclick="setViewMode('slide')" id="view-slide" class="p-1.5 text-gray-400 hover:text-black active"><i data-lucide="gallery-horizontal" class="w-3.5 h-3.5"></i></button>
+                                <button onclick="setViewMode('list')" id="view-list" class="p-1.5 text-gray-400 hover:text-black"><i data-lucide="list" class="w-3.5 h-3.5"></i></button>
+                            </div>
+                        </div>
+
+                        <div class="flex gap-2 overflow-x-auto no-scrollbar">
+                            <button id="btn-cat-all" onclick="filterCategory('all')" class="cat-filter active shrink-0 px-3 py-1 bg-black text-white text-[10px] font-bold font-eng border border-black transition-all">ALL</button>
+                            <button id="btn-cat-top" onclick="filterCategory('top')" class="cat-filter shrink-0 px-3 py-1 bg-white text-gray-400 border border-gray-200 text-[10px] font-bold font-eng hover:border-gray-400 transition-all">TOP</button>
+                            <button id="btn-cat-bottom" onclick="filterCategory('bottom')" class="cat-filter shrink-0 px-3 py-1 bg-white text-gray-400 border border-gray-200 text-[10px] font-bold font-eng hover:border-gray-400 transition-all">BOT</button>
+                            <button id="btn-cat-dress" onclick="filterCategory('dress')" class="cat-filter shrink-0 px-3 py-1 bg-white text-gray-400 border border-gray-200 text-[10px] font-bold font-eng hover:border-gray-400 transition-all">DRS</button>
+                            <button id="btn-cat-shoes" onclick="filterCategory('shoes')" class="cat-filter shrink-0 px-3 py-1 bg-white text-gray-400 border border-gray-200 text-[10px] font-bold font-eng hover:border-gray-400 transition-all">SHOES</button>
+                        </div>
+                    </div>
+
+                    <div id="wardrobe-container" class="flex-1 px-6 py-6 overflow-x-auto overflow-y-hidden custom-scroll flex gap-4 content-start bg-white relative snap-x snap-mandatory flex-nowrap items-start min-h-0 w-full">
+                        <!-- JS Injection -->
+                    </div>
+                </div>
+
+                <div class="magazine-card p-6 shrink-0 relative overflow-hidden bg-white rounded-sm">
+                    <div class="flex justify-between items-center mb-5">
+                        <div>
+                            <div class="text-[9px] font-bold text-gray-400 uppercase tracking-wider mb-1 font-eng">SELECTED</div>
+                            <div class="flex items-baseline gap-1">
+                                <span id="selected-count" class="text-2xl font-black text-black font-eng">0</span>
+                                <span class="text-xs font-medium text-gray-500">items</span>
+                            </div>
+                        </div>
+                        <div class="text-right">
+                            <div class="text-[9px] font-bold text-gray-400 uppercase tracking-wider mb-1 font-eng">EST. TIME</div>
+                            <div class="flex items-center gap-1 justify-end">
+                                <i data-lucide="zap" class="w-3 h-3 text-yellow-500 fill-yellow-500"></i>
+                                <span class="text-sm font-bold text-black font-mono">~5.2s</span>
+                            </div>
+                        </div>
+                    </div>
+                    <button type="button" id="generateBtn" onclick="runVideoFitting()" class="btn-black w-full h-14 font-bold flex items-center justify-center gap-2 group shadow-lg" disabled>
+                        <span>GENERATE VIDEO</span>
+                        <i data-lucide="arrow-right" class="w-4 h-4 group-hover:translate-x-1 transition-transform"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Bottom Dock -->
+        <div id="bottom-dock" class="fixed bottom-8 left-1/2 -translate-x-1/2 z-50 transition-all duration-300">
+            <div class="flex items-center gap-4 px-6 py-3 bg-black text-white rounded-full shadow-2xl border border-gray-800">
+                <button onclick="runVideoFitting()" class="flex items-center justify-center hover:text-gray-300 transition-colors">
+                    <i data-lucide="play" class="w-5 h-5 fill-current"></i>
+                </button>
+                <div class="w-px h-6 bg-gray-700"></div>
+                <div class="flex gap-3">
+                    <div id="dock-top" onclick="handleDockClick('top')" class="dock-slot" title="Top"><i data-lucide="shirt" class="w-4 h-4 text-gray-500"></i></div>
+                    <div id="dock-bottom" onclick="handleDockClick('bottom')" class="dock-slot" title="Bottom"><i data-lucide="columns-2" class="w-4 h-4 text-gray-500 rotate-90"></i></div>
+                    <div id="dock-dress" onclick="handleDockClick('dress')" class="dock-slot" title="Dress"><i data-lucide="flower" class="w-4 h-4 text-gray-500"></i></div>
+                    <div class="w-px h-6 bg-gray-700"></div>
+                    <div id="dock-shoes" onclick="handleDockClick('shoes')" class="dock-slot" title="Shoes"><i data-lucide="footprints" class="w-4 h-4 text-gray-500"></i></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer id="main-footer" class="bg-[#1a1b1f] text-gray-400 py-16 text-xs relative z-20 border-t border-white/5">
+        <div class="max-w-[1600px] mx-auto px-6 grid grid-cols-1 md:grid-cols-4 gap-12">
+            <div><h4 class="text-white text-xl font-black italic mb-4">OOTD.</h4><p class="opacity-70 leading-relaxed">Fashion meets AI.<br>New shopping experience.</p></div>
+            <div><h5 class="text-white font-bold mb-4">SHOP</h5><ul class="space-y-2 opacity-70"><li>Men</li><li>Women</li><li>Shoes</li></ul></div>
+            <div><h5 class="text-white font-bold mb-4">HELP</h5><ul class="space-y-2 opacity-70"><li>Customer Service</li><li>Delivery</li></ul></div>
+            <div><h5 class="text-white font-bold mb-4">SUBSCRIBE</h5><p class="opacity-70">새로운 컬렉션 소식을 받아보세요.</p></div>
+        </div>
+        <div class="max-w-[1600px] mx-auto px-6 mt-12 pt-8 border-t border-gray-800 flex justify-between"><p>© 2024 OOTD Corp.</p></div>
+    </footer>
+
+    <script>
+        const wardrobeData = {
+            'wishlist': [
+                { id: 'w1', source: 'wishlist', category: 'top', brand: 'AMI', name: 'Heart Logo Cardigan', price: 580000, img: 'https://images.unsplash.com/photo-1620799140408-ed5341cd2431?w=300&q=80' },
+                { id: 'w2', source: 'wishlist', category: 'bottom', brand: 'LEVIS', name: '501 Original Jeans', price: 129000, img: 'https://images.unsplash.com/photo-1542272617-08f08630252f?w=300&q=80' },
+                { id: 'w3', source: 'wishlist', category: 'dress', brand: 'REFORMATION', name: 'Summer Floral Dress', price: 298000, img: 'https://images.unsplash.com/photo-1595777457583-95e059d581b8?w=300&q=80' },
+                { id: 'w4', source: 'wishlist', category: 'top', brand: 'STUSSY', name: 'Basic Tee White', price: 68000, img: 'https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=300&q=80' },
+                { id: 'w5', source: 'wishlist', category: 'top', brand: 'POLO', name: 'Oxford Shirt Blue', price: 189000, img: 'https://images.unsplash.com/photo-1602810318383-e386cc5a3ebb?w=300&q=80' },
+                { id: 'w6', source: 'wishlist', category: 'bottom', brand: 'COS', name: 'Tapered Trousers Black', price: 150000, img: 'https://images.unsplash.com/photo-1473966968600-fa801b869a1a?w=300&q=80' },
+                { id: 'w7', source: 'wishlist', category: 'shoes', brand: 'NIKE', name: 'Dunk Low Retro', price: 139000, img: 'https://images.unsplash.com/photo-1595950653106-6c9ebd614d3a?w=300&q=80' },
+                { id: 'w8', source: 'wishlist', category: 'shoes', brand: 'ADIDAS', name: 'Samba OG', price: 139000, img: 'https://images.unsplash.com/photo-1606107557195-0e29a4b5b4aa?w=300&q=80' }
+            ],
+            'cart': [
+                { id: 'c1', source: 'cart', category: 'top', brand: 'NIKE', name: 'Sportswear Hoodie', price: 119000, img: 'https://images.unsplash.com/photo-1556906781-9a412961d28c?w=300&q=80' },
+                { id: 'c2', source: 'cart', category: 'bottom', brand: 'ADIDAS', name: 'Track Pants', price: 89000, img: 'https://images.unsplash.com/photo-1551488852-080175d677d8?w=300&q=80' }
+            ]
+        };
+
+        const state = {
+            currentSource: 'all',
+            currentFilter: 'all',
+            searchKeyword: '',
+            viewMode: 'slide',
+            selectedItems: { top: null, bottom: null, dress: null, shoes: null },
+            isImageUploaded: false,
+        };
+
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            renderWardrobe();
+            updateGenerateBtn();
+            
+            // [FIXED] Dock Footer Collision Logic (Keep it from overlapping footer)
+            window.addEventListener('scroll', () => {
+                const dock = document.getElementById('bottom-dock');
+                const footer = document.getElementById('main-footer');
+                if (!dock || !footer) return;
+                
+                const footerRect = footer.getBoundingClientRect();
+                const windowHeight = window.innerHeight;
+                const overlap = windowHeight - footerRect.top;
+                
+                if (overlap > 0) {
+                    dock.style.transition = 'none';
+                    dock.style.bottom = `${overlap + 32}px`;
+                } else {
+                    dock.style.transition = 'all 0.3s';
+                    dock.style.bottom = '2rem';
+                }
+            });
+
+            // Slide mode wheel scroll
+            const container = document.getElementById('wardrobe-container');
+            container.addEventListener('wheel', (evt) => {
+                if (state.viewMode === 'slide') {
+                    evt.preventDefault();
+                    container.scrollLeft += evt.deltaY;
+                }
+            });
+        });
+
+        /* ========== UI Control Functions ========== */
+        function setViewMode(mode) {
+            state.viewMode = mode;
+            document.getElementById('view-slide').classList.toggle('text-black', mode === 'slide');
+            document.getElementById('view-slide').classList.toggle('text-gray-400', mode !== 'slide');
+            document.getElementById('view-list').classList.toggle('text-black', mode === 'list');
+            document.getElementById('view-list').classList.toggle('text-gray-400', mode !== 'list');
+            renderWardrobe();
+        }
+
+        function filterByKeyword() {
+            state.searchKeyword = document.getElementById('wardrobe-search').value.toLowerCase();
+            renderWardrobe();
+        }
+
+        function switchSource(source) {
+            state.currentSource = source;
+            document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+            document.getElementById(`tab-${source}`).classList.add('active');
+            renderWardrobe();
+        }
+
+        function handleDockClick(cat) {
+            // Click slot to cancel item if selected, else filter by category
+            if (state.selectedItems[cat]) {
+                state.selectedItems[cat] = null;
+                updateDockThumbnails();
+                renderWardrobe();
+                updateGenerateBtn();
+            } else {
+                filterCategory(cat);
+            }
+        }
+
+        function filterCategory(cat) {
+            state.currentFilter = cat;
+            document.querySelectorAll('.cat-filter').forEach(el => {
+                el.classList.remove('active', 'bg-black', 'text-white', 'border-black');
+                el.classList.add('bg-white', 'text-gray-400', 'border-gray-200');
+            });
+            const targetEl = document.getElementById(`btn-cat-${cat}`);
+            if (targetEl) {
+                targetEl.classList.remove('bg-white', 'text-gray-400', 'border-gray-200');
+                targetEl.classList.add('active', 'bg-black', 'text-white', 'border-black');
+            }
+            renderWardrobe();
+        }
+
+        function renderWardrobe() {
+            const container = document.getElementById('wardrobe-container');
+            container.innerHTML = '';
+            
+            container.className = state.viewMode === 'slide' 
+                ? 'flex-1 px-6 py-6 overflow-x-auto custom-scroll flex gap-4 bg-white relative snap-x snap-mandatory flex-nowrap items-start min-h-0'
+                : 'flex-1 px-6 py-6 overflow-y-auto custom-scroll flex flex-col gap-0 bg-white relative min-h-0';
+
+            let items = state.currentSource === 'all' ? [...wardrobeData.wishlist, ...wardrobeData.cart] : wardrobeData[state.currentSource];
+            if (state.searchKeyword) items = items.filter(i => i.name.toLowerCase().includes(state.searchKeyword) || i.brand.toLowerCase().includes(state.searchKeyword));
+            if (state.currentFilter !== 'all') items = items.filter(i => i.category === state.currentFilter);
+
+            items.forEach(item => {
+                const isSelected = Object.values(state.selectedItems).some(i => i && i.id === item.id);
+                const el = document.createElement('div');
+                el.onclick = () => toggleItem(item);
+                
+                if (state.viewMode === 'slide') {
+                    el.className = `wardrobe-item slide-item cursor-pointer group ${isSelected ? 'selected' : ''} w-[140px] shrink-0 snap-center flex flex-col gap-2`;
+                    el.innerHTML = `
+                        <div class="img-box relative aspect-[3/4] bg-white rounded-lg overflow-hidden flex items-center justify-center border border-gray-100">
+                            <img src="${item.img}" class="w-full h-full object-contain transition-transform group-hover:scale-105">
+                            <div class="check-badge absolute top-2 left-2 w-5 h-5 bg-black rounded-full flex items-center justify-center text-white opacity-0 transform scale-50 transition-all">
+                                <i data-lucide="check" class="w-3 h-3"></i>
+                            </div>
+                        </div>
+                        <div class="px-1 pt-1">
+                            <div class="text-[10px] font-bold text-gray-400 font-eng">${item.brand}</div>
+                            <div class="text-[11px] font-medium text-black truncate">${item.name}</div>
+                            <div class="text-[11px] font-bold text-black">${item.price.toLocaleString()}원</div>
+                        </div>
+                    `;
+                } else {
+                    // [KEEP] Re-styled to match reference image (image_6de605.png)
+                    el.className = `wardrobe-item list-item w-full bg-white hover:bg-gray-50 cursor-pointer group ${isSelected ? 'selected' : ''}`;
+                    el.style.cssText = "display: flex !important; flex-direction: row !important; align-items: center !important; padding: 1rem; border-bottom: 1px solid #f3f4f6;";
+                    el.innerHTML = `
+                        <div class="shrink-0 relative rounded-lg overflow-hidden bg-gray-100 border border-gray-200" style="width: 60px; height: 80px;">
+                            <img src="${item.img}" class="h-full w-full object-cover">
+                            ${isSelected ? '<div class="absolute inset-0 bg-black/20 flex items-center justify-center"><i data-lucide="check" class="w-5 h-5 text-white"></i></div>' : ''}
+                        </div>
+                        <div class="flex flex-col justify-center flex-1 ml-4 mr-4">
+                            <div class="flex items-center gap-2 mb-1">
+                                <span class="text-[10px] font-bold text-gray-400 uppercase tracking-wider font-eng">${item.brand}</span>
+                                <span class="text-[10px] bg-gray-100 text-gray-400 px-1.5 py-0.5 rounded font-bold">${item.source === 'cart' ? '장바구니' : '찜'}</span>
+                            </div>
+                            <div class="text-sm font-medium truncate ${isSelected ? 'text-purple-600' : 'text-gray-900'}">${item.name}</div>
+                        </div>
+                        <div class="text-sm font-bold text-black whitespace-nowrap ml-auto">
+                            ${item.price.toLocaleString()}원
+                        </div>
+                    `;
+                }
+                container.appendChild(el);
+            });
+            lucide.createIcons();
+        }
+
+        function toggleItem(item) {
+            const cat = item.category;
+            if (cat === 'dress') {
+                if (state.selectedItems.dress?.id === item.id) state.selectedItems.dress = null;
+                else {
+                    state.selectedItems.dress = item;
+                    state.selectedItems.top = null;
+                    state.selectedItems.bottom = null;
+                }
+            } else if (cat === 'top' || cat === 'bottom') {
+                state.selectedItems.dress = null;
+                state.selectedItems[cat] = state.selectedItems[cat]?.id === item.id ? null : item;
+            } else {
+                state.selectedItems.shoes = state.selectedItems.shoes?.id === item.id ? null : item;
+            }
+            renderWardrobe();
+            updateDockThumbnails();
+            updateGenerateBtn();
+        }
+
+        function updateDockThumbnails() {
+            const slots = {
+                top: document.getElementById('dock-top'),
+                bottom: document.getElementById('dock-bottom'),
+                dress: document.getElementById('dock-dress'),
+                shoes: document.getElementById('dock-shoes')
+            };
+            const icons = { top: 'shirt', bottom: 'columns-2', dress: 'flower', shoes: 'footprints' };
+            
+            Object.keys(slots).forEach(cat => {
+                const el = slots[cat];
+                const item = state.selectedItems[cat];
+                if (item) {
+                    el.classList.add('filled');
+                    el.innerHTML = `<img src="${item.img}">`;
+                } else {
+                    el.classList.remove('filled');
+                    el.innerHTML = `<i data-lucide="${icons[cat]}" class="w-4 h-4 text-gray-500 ${cat === 'bottom' ? 'rotate-90' : ''}"></i>`;
+                }
+            });
+            lucide.createIcons();
+        }
+
+        function updateGenerateBtn() {
+            const btn = document.getElementById('generateBtn');
+            const count = Object.values(state.selectedItems).filter(Boolean).length;
+            document.getElementById('selected-count').innerText = count;
+            btn.disabled = !(state.isImageUploaded && count > 0);
+        }
+
+        /* Image Handlers */
+        document.getElementById('userImage').addEventListener('change', (e) => {
+            if (e.target.files && e.target.files[0]) {
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    document.getElementById('uploadArea').classList.add('hidden');
+                    document.getElementById('imageContainer').classList.remove('hidden');
+                    document.getElementById('previewImage').src = ev.target.result;
+                    state.isImageUploaded = true;
+                    updateGenerateBtn();
+                }
+                reader.readAsDataURL(e.target.files[0]);
+            }
+        });
+
+        function resetImage() {
+            state.isImageUploaded = false;
+            document.getElementById('imageContainer').classList.add('hidden');
+            document.getElementById('uploadArea').classList.remove('hidden');
+            updateGenerateBtn();
+        }
+
+        function runVideoFitting() {
+            const btn = document.getElementById('generateBtn');
+            btn.disabled = true;
+            btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i> GENERATING...`;
+            lucide.createIcons();
+            document.getElementById('scanner').classList.add('scanner-active');
+            document.getElementById('analysis-overlay').classList.remove('hidden');
+            let progress = 0;
+            const interval = setInterval(() => {
+                progress += 33;
+                document.getElementById('scan-progress').style.width = `${progress}%`;
+                if (progress >= 100) {
+                    clearInterval(interval);
+                    finishFitting();
+                }
+            }, 800);
+        }
+
+        function finishFitting() {
+            document.getElementById('scanner').classList.remove('scanner-active');
+            document.getElementById('analysis-overlay').classList.add('hidden');
+            const btn = document.getElementById('generateBtn');
+            btn.innerHTML = `<span>DOWNLOAD VIDEO</span> <i data-lucide="download" class="w-4 h-4"></i>`;
+            btn.disabled = false;
+            lucide.createIcons();
+            document.getElementById('previewImage').style.transform = "scale(1.1)";
+            document.getElementById('play-result-btn').classList.remove('hidden');
+        }
+    </script>
+</body>
+</html>
