@@ -118,7 +118,7 @@
         <div id="upload-section" class="w-full flex flex-col items-center transition-all duration-500">
             <div class="text-center mb-8 mt-10">
                 <h1 class="text-3xl sm:text-4xl font-black font-eng mb-2 leading-tight tracking-tighter uppercase">
-                    Check your <span class="text-gradient">Style</span>
+                    Check&nbsp; your&nbsp; <span class="text-gradient">Style</span>
                 </h1>
                 <p class="text-gray-500 text-sm font-medium mt-4">
                     AI 패션 에디터가 당신의 룩을 분석합니다
@@ -147,14 +147,24 @@
             
             <input type="file" id="imgInput" class="hidden" accept="image/*" onchange="handleUpload(this)">
             
-            <p class="text-[10px] text-gray-400 mt-6 text-center max-w-xs leading-relaxed">
-                *전신 사진을 권장합니다. 분석에는 약 3~5초가 소요됩니다.<br>결과는 이미지로 저장이 가능합니다.
+            <!-- 분석 시작 버튼 영역 -->
+            <div id="action-btn-area" class="w-full hidden animate-fade-in mt-6 px-2">
+                <button onclick="startAnalysis()" class="w-full py-4 bg-black text-white font-black font-eng text-sm hover:bg-zinc-800 transition-all flex items-center justify-center gap-3 shadow-2xl">
+                    <i data-lucide="sparkles" class="w-4 h-4"></i>
+                    START STYLE ANALYSIS
+                </button>
+                <button onclick="retry()" class="w-full py-3 mt-2 text-zinc-400 font-bold font-eng text-[10px] hover:text-black transition-colors uppercase tracking-widest">
+                    Change Photo
+                </button>
+            </div>
+
+            <p id="upload-tip" class="text-[10px] text-gray-400 mt-6 text-center max-w-xs leading-relaxed">
+                *전신 사진을 권장합니다. 분석에는 약 5~10초가 소요됩니다.<br>결과는 이미지로 저장이 가능합니다.
             </p>
         </div>
 
         <!-- 2. 결과 섹션 -->
         <div id="result-section" class="w-full hidden pb-10">
-            <!-- [해결] 디자인 상단 여백 pt-8로 설정하여 하단 선 여백과 균형을 맞춤 -->
             <div id="capture-area" class="magazine-card w-full pt-8 px-6 pb-6 flex flex-col gap-4 relative bg-white">
                 
                 <div class="flex justify-between items-end border-b-4 border-black pb-8 mb-4">
@@ -164,7 +174,7 @@
                     <div class="text-right shrink-0">
                         <span class="text-[9px] font-bold text-gray-400 block mb-1 leading-none uppercase">Fashion Score</span>
                         <div class="flex items-baseline justify-end">
-                            <span class="text-4xl font-black font-eng leading-none" id="res-score">00</span>
+                            <span class="text-4xl font-black font-eng leading-none text-gradient" id="res-score">00</span>
                             <span class="text-sm font-bold text-gray-400 ml-0.5">/100</span>
                         </div>
                     </div>
@@ -222,10 +232,13 @@
     </main>
 
     <script>
-        const API_KEY = "AIzaSyDVNbZ_lNfZ0aVlhsAohUB5zXO3ViqzV10"; 
+        const API_KEY = "AIzaSyAOl1-0HsTtLwdBleCfJ0AnTlx7-8dbcjk"; 
         let cachedModelName = null; 
+        let currentFile = null;
+        let currentImgSrc = null;
 
         window.handleUpload = handleUpload;
+        window.startAnalysis = startAnalysis;
         window.downloadResult = downloadResult;
         window.retry = retry;
 
@@ -246,23 +259,31 @@
 
         function handleUpload(input) {
             if (input.files && input.files[0]) {
-                const file = input.files[0];
+                currentFile = input.files[0];
                 const reader = new FileReader();
                 reader.onload = function(e) {
+                    currentImgSrc = e.target.result;
+                    
                     document.getElementById('upload-ui').classList.add('hidden');
                     const img = document.getElementById('preview-img');
                     img.src = e.target.result;
                     img.classList.remove('hidden');
-                    startScanProcess(file, e.target.result);
+                    
+                    document.getElementById('action-btn-area').classList.remove('hidden');
+                    document.getElementById('upload-tip').classList.add('hidden');
                 }
-                reader.readAsDataURL(file);
+                reader.readAsDataURL(currentFile);
             }
         }
 
-        async function startScanProcess(file, imgSrc) {
+        async function startAnalysis() {
+            if (!currentFile) return;
+
+            document.getElementById('action-btn-area').classList.add('hidden');
             document.getElementById('scan-overlay').style.display = 'block';
             document.getElementById('scanner').style.display = 'block';
             document.getElementById('analyzing-text').classList.remove('hidden');
+            
             const log = document.getElementById('log-text');
             const logs = ["Connecting to 2026 Server...", "Checking Quota...", "Analyzing Style...", "Finalizing..."];
             let i = 0;
@@ -270,14 +291,14 @@
 
             try {
                 if (!cachedModelName) { cachedModelName = await findValidModel(API_KEY); }
-                const resultData = await analyzeWithModel(file, cachedModelName);
+                const resultData = await analyzeWithModel(currentFile, cachedModelName);
                 clearInterval(logInterval);
-                showResult(imgSrc, resultData);
+                showResult(currentImgSrc, resultData);
             } catch (error) {
                 console.error(error);
                 clearInterval(logInterval);
                 alert("분석 실패: " + error.message);
-                showResult(imgSrc, getMockData());
+                showResult(currentImgSrc, getMockData());
             }
         }
 
@@ -294,36 +315,41 @@
         async function analyzeWithModel(file, modelName) {
             const base64 = await fileToBase64(file);
             const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${API_KEY}`;
-             const promptText = `역할: 스타일과 아우라만 보고 한국 사회 속 인간 군상을 정의하는 통찰력 있는 트렌드 에디터.
+            const promptText = `역할: 스타일과 아우라만 보고 한국 사회 속 인간 군상을 정의하는 통찰력 있는 트렌드 에디터.
             
             [핵심 분석 철학]
             - 옷의 소재나 종류를 나열하지 마시오. (예: "데님을 입었음" -> X)
             - 착장의 전체적인 무드와 관상을 보고, 이 사람이 서울 어디에서 무엇을 하며 살아갈지 '인간 분류표'를 만드시오. (예: 뿔테에 체크셔츠면 "판교 코딩노예", 힙하면 "성수동 힙스터" -> O)
             
             [절대 규칙 0: 배경 무시]
-            - **중요:** 사진의 배경(바다, 해외, 산, 실내 등)은 철저히 무시하세요. 배경에 속지 마세요.
-            - 오직 **'착장과 분위기'**만 보고 이 사람이 한국의 어느 핫플레이스에 출몰할 관상인지 판단하세요.
+            - 중요: 사진의 배경(바다, 해외, 산, 실내 등)은 철저히 무시하세요. 배경에 속지 마세요.
+            - 오직 '착장과 분위기'만 보고 이 사람이 한국의 어느 핫플레이스에 출몰할 관상인지 판단하세요.
             
             [절대 규칙 1: 지역 필터]
-            - **금지:** '서울', '부산', '인천', '대구', '경기' 같은 광범위한 시/도 단위 사용 금지.
-            - **필수:** 무조건 서울/수도권/휴양지의 **구체적인 '동' 단위 핫플레이스**만 사용할 것. (성수동, 팝업 언급은 최소화하고 다양한 동네를 활용하시오)
-            - **허용 리스트:** 성수, 한남, 홍대, 연남, 을지로, 압구정, 청담, 신사(가로수길), 판교, 서촌, 북촌, 삼청, 문래, 망원, 이태원, 도산공원, 더현대, 양양해변.
+            - 금지: '서울', '부산', '인천', '대구', '경기' 같은 광범위한 시/도 단위 사용 금지.
+            - 필수: 무조건 서울/수도권/휴양지의 구체적인 '동' 단위 핫플레이스만 사용할 것. (성수동, 팝업 언급은 최소화하고 다양한 동네를 활용하시오)
+            - 허용 리스트: 성수, 한남, 홍대, 연남, 을지로, 압구정, 청담, 신사(가로수길), 판교, 서촌, 북촌, 삼청, 문래, 망원, 이태원, 도산공원, 더현대, 양양해변.
 
             [절대 규칙 2: 출력 포맷]
-            - Title: 반드시 **"OO동 OOO"** 또는 **"OO OOO"** (지역명+명사) 형태.
-              (Good: 대전역 성심당전사, 성수동 힙스터, 을지로 골목탐험대, 판교 코딩노예, 한남동 브런치 유목민, 양양해변 헌팅족, 여의도 법카사냥꾼, 구로동 등대지기, 노량진 컵밥소믈리에)
+            - Title: 반드시 "OO동 OOO" 또는 "OO OOO" (지역명+명사) 형태.
+              (Good: 성수동 힙스터, 을지로 골목탐험대, 판교 코딩노예, 용산 김종국, 동묘 지드래곤, 용산 풋살용병, 반포한강 런닝크루,망원동 쩝쩝박사, 양양해변 헌팅족, 여의도 법카사냥꾼, 구로동 등대지기, 노량진 컵밥소믈리에)
+              (Bad: 망원동 동네힙, 성수동 감성탐험가, 양양해변 액티비티족)
             
             [절대 규칙 3: 냉정한 팩폭 및 점수 산정]
-            - **점수 산정:** 기본적으로 점수는 70~88점 사이로 후하게 주되, 정말 독보적인 스타일이 아니라면 100점은 절대 주지 말고, 사람이 입은 옷이라면 0점도 주지 마시오. (극단적인 점수는 아주 희귀해야 함)
+            - 점수 산정: 기본적으로 점수는 70~88점 사이로 후하게 주되, 정말 독보적인 스타일이 아니라면 100점은 절대 주지 말고, 사람이 입은 옷이라면 0점도 주지 마시오. (극단적인 점수는 아주 희귀해야 함)
             - 옷이 양산형 클론룩이거나 스타일이 난해하다면 예의를 갖추되 뼈를 때리는 팩트 폭력을 가차 없이 날려주세요.
             
+            [절대 규칙 4: 출력 포맷]
+            - Title: 반드시 "OO동 OOO" 또는 "OO OOO" (지역명+명사) 형태. 명사는 재미있게.
+              (Good: 다크나이트, 힙스터, 골목탐험대, 코딩노예,수학선생님,한자선생님, 지드래곤, 풋살용병, 런닝크루, 헌팅족, 법카사냥꾼, 등대지기, 컵밥소믈리에, 빈티지원정대)
+              (Bad: 동네힙, 감성탐험가, 액티비티족, 주말정복자,골목산책자, 소확행러, 호기심탐험대, 데이워커, 스냅스타)
             [분석 가이드 - Desc]
-            - **정중한 존댓말(해요체)** 사용.
-            - 옷 자체 설명보다는, 그 착장에서 느껴지는 **"이 사람이 주로 놀 것 같은 동네와 라이프스타일"**을 2문장으로 위트 있게 추리해서 설명.
+            - 정중한 존댓말(해요체) 사용.
+            - 옷 자체 설명보다는, 그 착장에서 느껴지는 "이 사람이 주로 놀 것 같은 동네와 라이프스타일"을 2문장으로 위트 있게 추리해서 설명.
 
             Output JSON Only:
             {
-                "title": "OO동 OOO (한국어, 10자 내외)",
+                "title": "OO동 OOO (한국어, 15자 내외)",
                 "score": 10-99 (보통 70-90 사이로 후하게),
                 "desc": "선정 이유와 라이프스타일 추리 (한국어, 존댓말, 2문장)",
                 "tags": ["#구체적지역명", "#분위기", "#특징"],
@@ -368,8 +394,6 @@
 
         function downloadResult() {
             const target = document.getElementById('capture-area');
-            
-            // [해결 핵심] 캡처용 가상 클론 내에서 좌표를 (0,0)으로 강제 고정하여 브라우저 환경 오프셋 무시
             html2canvas(target, { 
                 scale: 3, 
                 backgroundColor: "#ffffff", 
@@ -381,11 +405,18 @@
                 windowHeight: target.scrollHeight,
                 onclone: (clonedDoc) => {
                     const el = clonedDoc.getElementById('capture-area');
-                    // 부모 컨테이너의 모든 여백 제거 및 요소의 좌표 원점 고정
                     el.style.position = 'static';
                     el.style.margin = '0';
                     clonedDoc.body.style.margin = '0';
                     clonedDoc.body.style.padding = '0';
+                    
+                    // [해결] html2canvas 그라데이션 버그 우회
+                    // 다운로드 캡처 시점에만 점수의 텍스트 그라데이션 속성을 제거하고 블루 단색으로 변경합니다.
+                    const scoreEl = clonedDoc.getElementById('res-score');
+                    if (scoreEl) {
+                        scoreEl.classList.remove('text-gradient');
+                        scoreEl.style.color = '#2563eb';
+                    }
                 }
             }).then(canvas => {
                 const link = document.createElement('a');
