@@ -11,13 +11,11 @@
     <script src="https://unpkg.com/lucide@latest"></script>
 
     <style>
-        /* 우측 정보 영역 스크롤 따라오기 (Sticky) */
         .info-sticky {
             position: sticky;
             top: 120px;
             height: fit-content;
         }
-        /* 상세 이미지 사이 여백 제거 */
         .detail-img {
             display: block;
             width: 100%;
@@ -72,7 +70,7 @@
                     </a>
                 </div>
 
-                <div class="mb-10 pb-8 border-b border-gray-100">
+                <div class="mb-6 pb-6 border-b border-gray-100">
                     <div class="flex items-end gap-2">
                         <span id="txt-discount" class="text-3xl font-bold text-red-500 hidden">0%</span>
                         <span id="product-price" class="text-3xl font-bold text-black">0원</span>
@@ -80,7 +78,21 @@
                     <div id="txt-original-price" class="text-gray-400 text-sm line-through mt-1 hidden">0원</div>
                 </div>
 
-                <input type="hidden" id="quantity-input" value="1">
+                <div class="mb-6">
+                    <label class="block text-sm font-bold text-gray-900 mb-2">옵션 선택</label>
+                    <div class="flex gap-2 mb-4">
+                        <select id="option-size" class="flex-1 border border-gray-300 rounded p-3 text-sm focus:outline-none">
+                            <option value="">[필수] 사이즈를 선택해주세요</option>
+                            <option value="FREE">FREE</option>
+                        </select>
+                        <input type="number" id="option-qty" value="1" min="1" class="w-20 border border-gray-300 rounded p-3 text-sm text-center focus:outline-none">
+                        <button onclick="addOption()" class="bg-gray-100 text-black border border-gray-300 px-4 py-3 rounded text-sm font-bold hover:bg-gray-200 transition-colors whitespace-nowrap">
+                            확인
+                        </button>
+                    </div>
+
+                    <div id="selected-options-container" class="space-y-2"></div>
+                </div>
 
                 <div class="flex gap-2 h-14">
                     <button class="w-16 h-full border border-gray-300 rounded flex flex-col items-center justify-center text-gray-400 hover:text-red-500 hover:border-red-200 transition-all bg-white" onclick="toggleLike(this)">
@@ -93,7 +105,7 @@
                         장바구니
                     </button>
 
-                    <button class="flex-1 h-full bg-black text-white font-bold text-lg rounded hover:bg-gray-800 transition-all">
+                    <button onclick="buyNow()" class="flex-1 h-full bg-black text-white font-bold text-lg rounded hover:bg-gray-800 transition-all">
                         구매하기
                     </button>
                 </div>
