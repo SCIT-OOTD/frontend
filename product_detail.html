@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>상품 상세 - OOTD</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="/css/common.css" th:href="@{/css/common.css}">
+
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+        /* 우측 정보 영역 스크롤 따라오기 (Sticky) */
+        .info-sticky {
+            position: sticky;
+            top: 120px;
+            height: fit-content;
+        }
+        /* 상세 이미지 사이 여백 제거 */
+        .detail-img {
+            display: block;
+            width: 100%;
+            object-fit: cover;
+            margin-bottom: 0;
+        }
+    </style>
+</head>
+<body class="bg-white text-gray-900">
+
+<header th:replace="~{fragments/header :: headerFragment}"></header>
+
+<main class="pt-[140px] max-w-[1600px] mx-auto px-10 pb-20">
+
+    <div class="flex flex-col lg:flex-row gap-12 relative">
+
+        <div class="w-full lg:w-[60%]">
+            <div class="w-full bg-gray-50 mb-10 overflow-hidden rounded-sm">
+                <img id="main-image" src="" class="w-full object-cover" alt="Main Image">
+            </div>
+
+            <div id="detail-images-container" class="flex flex-col w-full">
+                <div class="text-center py-10 text-gray-400 text-sm">상세 이미지를 불러오는 중...</div>
+            </div>
+        </div>
+
+        <aside class="w-full lg:w-[40%]">
+            <div class="info-sticky p-4 bg-white border border-gray-100 rounded-xl shadow-sm">
+
+                <div class="mb-1">
+                    <a href="#" id="product-brand" class="text-base font-bold text-gray-900 hover:underline">BRAND</a>
+                </div>
+
+                <div class="text-sm text-gray-500 mb-4">
+                    <span id="txt-category">Category</span>
+                    <span class="mx-1">&gt;</span>
+                    <span id="txt-subcategory">Sub</span>
+                </div>
+
+                <h1 id="product-title" class="text-xl font-normal text-black mb-3 leading-snug break-keep">
+                    상품명 로딩중...
+                </h1>
+
+                <div class="flex items-center gap-2 mb-6 text-sm">
+                    <div class="flex items-center text-yellow-400">
+                        <i class="fas fa-star"></i>
+                        <span id="txt-rating" class="text-black font-bold ml-1">0.0</span>
+                    </div>
+                    <span class="text-gray-300">|</span>
+                    <a href="#" class="text-gray-500 underline decoration-gray-300">
+                        후기 <span id="txt-review-count">0</span>개
+                    </a>
+                </div>
+
+                <div class="mb-10 pb-8 border-b border-gray-100">
+                    <div class="flex items-end gap-2">
+                        <span id="txt-discount" class="text-3xl font-bold text-red-500 hidden">0%</span>
+                        <span id="product-price" class="text-3xl font-bold text-black">0원</span>
+                    </div>
+                    <div id="txt-original-price" class="text-gray-400 text-sm line-through mt-1 hidden">0원</div>
+                </div>
+
+                <input type="hidden" id="quantity-input" value="1">
+
+                <div class="flex gap-2 h-14">
+                    <button class="w-16 h-full border border-gray-300 rounded flex flex-col items-center justify-center text-gray-400 hover:text-red-500 hover:border-red-200 transition-all bg-white" onclick="toggleLike(this)">
+                        <i class="far fa-heart text-xl mb-0.5"></i>
+                        <span id="like-count" class="text-[10px] font-bold text-gray-500">0</span>
+                    </button>
+
+                    <button id="add-to-cart-btn" onclick="addToCart()"
+                            class="flex-1 h-full border border-black bg-white text-black font-bold text-lg rounded hover:bg-gray-50 transition-all">
+                        장바구니
+                    </button>
+
+                    <button class="flex-1 h-full bg-black text-white font-bold text-lg rounded hover:bg-gray-800 transition-all">
+                        구매하기
+                    </button>
+                </div>
+            </div>
+        </aside>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/footer :: footerFragment}"></footer>
+
+<script src="/js/common.js" th:src="@{/js/common.js}"></script>
+<script src="/js/products.js" th:src="@{/js/products.js}"></script>
+
+</body>
+</html>

@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OOTD - 전체 (Women's All)</title>
+
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800;900&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" th:href="@{/css/category_style.css}" href="/css/category_style.css">
+  <link rel="stylesheet" href="/css/common.css" th:href="@{/css/common.css}">
+</head>
+<body>
+
+<header th:replace="~{fragments/header :: headerFragment}"></header>
+
+<nav class="product-nav">
+  <a th:href="@{/category/women}"><span class="text-black border-b-2 border-black pb-1">전체</span></a>
+  <a th:href="@{/category/women_outer}"><span class="text-gray-400 hover:text-black transition-colors">아우터</span></a>
+  <a th:href="@{/category/women_top}"><span class="text-gray-400 hover:text-black transition-colors">상의</span></a>
+  <a th:href="@{/category/women_bottom}"><span class="text-gray-400 hover:text-black transition-colors">하의</span></a>
+</nav>
+
+<nav id="dynamic-sub-nav" class="flex gap-6 px-10 py-3 border-b border-gray-200 overflow-x-auto whitespace-nowrap text-sm font-medium bg-gray-50">
+</nav>
+
+<div class="sticky-wrapper">
+  <div class="filter-bar">
+    <div class="filter-left">
+      <button class="filter-btn" onclick="toggleDropdown('subcategory-menu')">카테고리 ▾</button>
+      <button class="filter-btn" onclick="toggleDropdown('price-menu')">가격 ▾</button>
+      <button class="filter-btn" onclick="toggleDropdown('brand-menu')">브랜드 ▾</button>
+      <button class="filter-btn bg-gray-100 text-gray-500 hover:bg-gray-200 border-gray-200" onclick="resetFilters()">
+        <i class="fa-solid fa-rotate-right mr-1 text-xs"></i> 초기화
+      </button>
+    </div>
+    <div class="product-total"><span id="product-count">0</span>개 상품</div>
+  </div>
+
+  <div id="selected-chips" class="selected-filters px-8 flex flex-wrap gap-2"></div>
+
+  <div id="subcategory-menu" class="filter-dropdown min-w-[600px] p-5">
+    <div id="subcategory-list-container" class="max-h-60 overflow-y-auto grid grid-cols-5 gap-3">
+    </div>
+  </div>
+
+  <div id="price-menu" class="filter-dropdown p-4 min-w-[320px]">
+    <div class="flex flex-col gap-4">
+      <div class="flex justify-between items-center">
+        <span class="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Price Range</span>
+        <span id="price-range-text" class="text-xs font-bold text-indigo-600">0원 ~ 1,000,000원</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <input type="number" id="min-price-input" value="0" step="10000" class="flex-1 border p-2 rounded text-xs" placeholder="최소">
+        <span class="text-gray-400">~</span>
+        <input type="number" id="max-price-input" value="1000000" step="10000" class="flex-1 border p-2 rounded text-xs" placeholder="최대">
+        <button onclick="applyPriceFilter()" class="bg-black text-white px-4 py-2 rounded text-xs font-bold">적용</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="brand-menu" class="filter-dropdown min-w-[600px] p-5">
+    <input type="text" class="brand-search w-full border p-2 mb-3 text-xs"
+           placeholder="브랜드 검색..." oninput="filterBrandList(this)">
+    <div id="brand-list-container"></div>
+  </div>
+</div>
+
+<main class="product-grid" id="product-list-container">
+  <div class="col-span-full text-center py-20 text-gray-500">
+    <i class="fas fa-spinner fa-spin text-2xl mb-2"></i>
+    <p>데이터를 불러오는 중입니다...</p>
+  </div>
+</main>
+
+<footer th:replace="~{fragments/footer :: footerFragment}"></footer>
+
+<script src="/js/common.js" th:src="@{/js/common.js}"></script>
+<script src="/js/category_js.js" th:src="@{/js/category_js.js}"></script>
+
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    // [핵심] 성별을 '여성'으로, 카테고리를 'all'로 설정하여 호출
+    if (typeof initCategoryPage === 'function') {
+      initCategoryPage('women', 'all');
+    }
+  });
+</script>
+
+</body>
+</html>
